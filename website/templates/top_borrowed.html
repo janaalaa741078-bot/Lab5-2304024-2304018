@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Most Borrowed (F2.5)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script>
+        document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
+    </script>
+    <style>
+        :root {
+            --bg-canvas: #f6f5f0;
+            --bg-surface: #ffffff;
+            --bg-subtle: #efede6;
+            --text-main: #1c242b;
+            --text-muted: #5c6770;
+            --border-subtle: #e2dfd7;
+            --accent-primary: #1f4e5f;
+        }
+        [data-bs-theme="dark"] {
+            --bg-canvas: #11161c;
+            --bg-surface: #182029;
+            --bg-subtle: #202a36;
+            --text-main: #e6ebf0;
+            --text-muted: #9aa6b2;
+            --border-subtle: #2b3746;
+            --accent-primary: #4d90a6;
+        }
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .navbar-library {
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .navbar-library .navbar-brand { color: var(--text-main); font-weight: 700; }
+        .navbar-library .nav-link {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.9rem;
+            padding: 0.42rem 0.65rem;
+            border-radius: 6px;
+        }
+        .navbar-library .nav-link:hover { color: var(--text-main); background-color: var(--bg-subtle); }
+        .card {
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        }
+        .card-header {
+            background-color: var(--bg-subtle);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--text-main);
+            --bs-table-border-color: var(--border-subtle);
+            --bs-table-hover-bg: var(--bg-subtle);
+        }
+        .table thead th {
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .pill-badge {
+            background-color: var(--bg-subtle);
+            color: var(--accent-primary);
+            border: 1px solid var(--border-subtle);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-xl navbar-library mb-4 sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fs-5 me-3" href="{{ url_for('library') }}">Library Hub</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-xl-0 flex-wrap gap-1">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('search_books') }}">Search</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('catalogue') }}">Catalogue</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('reports') }}">Reports</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('loans_report') }}">Loans</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('top_borrowed') }}">Top Borrowed</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('catalogue') }}">Authors &amp; Books</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_1_above_average') }}">F2.1 Price</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_2_never_borrowed') }}">F2.2 Unborrowed</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_3_best_category') }}">F2.3 Category</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_4_active_members') }}">F2.4 Members</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_5_reviews') }}">F2.5 Reviews</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_6_countries_people') }}">F2.6 Countries</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2 mt-2 mt-xl-0">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" id="darkModeToggle" onclick="toggleDarkMode()">Dark Mode</button>
+                    <a href="{{ url_for('library') }}" class="btn btn-outline-secondary btn-sm px-3">Back to Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4 pb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 fw-bold mb-0">Most Borrowed Analytics (F2.5)</h2>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header fw-bold">Top Active Member</div>
+            <div class="card-body">
+                {% if top_member %}
+                    <h5 class="h6 fw-semibold mb-0">{{ top_member.name }} — <span class="badge pill-badge">{{ top_member.loan_count }} Loans</span></h5>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header fw-bold">Top 3 Most Borrowed Books</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Book Title</th>
+                                <th class="pe-4">Total Loans</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in top_books %}
+                            <tr>
+                                <td class="ps-4">{{ b.title }}</td>
+                                <td class="pe-4">{{ b.loan_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const htmlElement = document.documentElement;
+        const toggleButton = document.getElementById('darkModeToggle');
+        updateButtonText(htmlElement.getAttribute('data-bs-theme') || 'light');
+
+        function toggleDarkMode() {
+            const nextTheme = htmlElement.getAttribute('data-bs-theme') === 'light' ? 'dark' : 'light';
+            htmlElement.setAttribute('data-bs-theme', nextTheme);
+            localStorage.setItem('theme', nextTheme);
+            updateButtonText(nextTheme);
+        }
+
+        function updateButtonText(theme) {
+            if (toggleButton) {
+                toggleButton.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+            }
+        }
+    </script>
+</body>
+</html>

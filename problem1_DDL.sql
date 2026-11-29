@@ -1,0 +1,60 @@
+DROP DATABASE IF EXISTS company;
+CREATE DATABASE company;
+USE company;
+CREATE TABLE EMPLOYEE (
+    ssn CHAR(9) PRIMARY KEY,
+    fname VARCHAR(30) NOT NULL,
+    lname VARCHAR(30) NOT NULL,
+    bdate DATE,
+    address VARCHAR(100),
+    gender CHAR(1),
+    salary DECIMAL(10, 2) NOT NULL,
+    super_ssn CHAR(9),
+    Dno INT
+);
+
+CREATE TABLE DEPARTMENT (
+    Dnumber INT PRIMARY KEY,
+    Dname VARCHAR(50) NOT NULL UNIQUE,
+    mgr_ssn CHAR(9),
+    mgr_start_date DATE,
+    CONSTRAINT fk_dept_mgr FOREIGN KEY (mgr_ssn) REFERENCES EMPLOYEE(ssn)
+        ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+ALTER TABLE EMPLOYEE
+    ADD CONSTRAINT fk_emp_super FOREIGN KEY (super_ssn) REFERENCES EMPLOYEE(ssn)
+        ON DELETE SET NULL ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_emp_dept FOREIGN KEY (Dno) REFERENCES DEPARTMENT(Dnumber)
+        ON DELETE SET NULL ON UPDATE CASCADE;
+
+CREATE TABLE PROJECT (
+    Pnumber INT PRIMARY KEY,
+    Pname VARCHAR(50) NOT NULL,
+    Plocation VARCHAR(50),
+    Dno INT,
+    CONSTRAINT fk_proj_dept FOREIGN KEY (Dno) REFERENCES DEPARTMENT(Dnumber)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE WORKS_ON (
+    essn CHAR(9),
+    Pno INT,
+    hours DECIMAL(5, 1),
+    PRIMARY KEY (essn, Pno),
+    CONSTRAINT fk_wo_emp FOREIGN KEY (essn) REFERENCES EMPLOYEE(ssn)
+        ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_wo_proj FOREIGN KEY (Pno) REFERENCES PROJECT(Pnumber)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE DEPENDENT (
+    essn CHAR(9),
+    dependent_name VARCHAR(50),
+    gender CHAR(1),
+    bdate DATE,
+    relationship VARCHAR(30),
+    PRIMARY KEY (essn, dependent_name),
+    CONSTRAINT fk_dep_emp FOREIGN KEY (essn) REFERENCES EMPLOYEE(ssn)
+        ON DELETE CASCADE ON UPDATE CASCADE
+);

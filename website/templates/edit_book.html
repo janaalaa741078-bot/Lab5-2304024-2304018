@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Book</title>
+    <script>
+        document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || 'light');
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-canvas: #f6f5f0;
+            --bg-surface: #ffffff;
+            --bg-subtle: #efede6;
+            --text-main: #1c242b;
+            --text-muted: #5c6770;
+            --border-subtle: #e2dfd7;
+            --accent-primary: #1f4e5f;
+            --accent-primary-hover: #173c4a;
+        }
+        [data-bs-theme="dark"] {
+            --bg-canvas: #11161c;
+            --bg-surface: #182029;
+            --bg-subtle: #202a36;
+            --text-main: #e6ebf0;
+            --text-muted: #9aa6b2;
+            --border-subtle: #2b3746;
+            --accent-primary: #4d90a6;
+            --accent-primary-hover: #3d798d;
+        }
+        body {
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+        .navbar-library {
+            background-color: var(--bg-surface);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .navbar-library .navbar-brand { color: var(--accent-primary); font-weight: 700; }
+        .navbar-library .nav-link { color: var(--text-muted); font-weight: 500; font-size: 0.88rem; padding: 0.4rem 0.6rem; border-radius: 6px; }
+        .navbar-library .nav-link:hover { color: var(--text-main); background-color: var(--bg-subtle); }
+        .card { background-color: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 10px; }
+        .btn-accent { background-color: var(--accent-primary); border-color: var(--accent-primary); color: #ffffff; }
+        .btn-accent:hover { background-color: var(--accent-primary-hover); border-color: var(--accent-primary-hover); color: #ffffff; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-xl navbar-library mb-4 sticky-top">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fs-5 me-3" href="{{ url_for('library') }}">Library Hub</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto mb-2 mb-xl-0 flex-wrap gap-1">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('search_books') }}">Search</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('catalogue') }}">Catalogue</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('reports') }}">Reports</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('loans_report') }}">Loans</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('top_borrowed') }}">Top Borrowed</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('catalogue') }}">Authors &amp; Books</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_1_above_average') }}">F2.1 Price</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_2_never_borrowed') }}">F2.2 Unborrowed</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_3_best_category') }}">F2.3 Category</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_4_active_members') }}">F2.4 Members</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_5_reviews') }}">F2.5 Reviews</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('f2_6_countries_people') }}">F2.6 Countries</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2 mt-2 mt-xl-0">
+                    <span class="small text-muted me-1">Welcome, <strong class="text-body">{{ session.username }}</strong></span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" id="darkModeToggle" onclick="toggleDarkMode()">Dark Mode</button>
+                    <a class="btn btn-outline-danger btn-sm px-3" href="{{ url_for('logout') }}">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4 pb-5" style="max-width: 600px;">
+
+        <!-- Flash Messages Display -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="mb-3">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h4 fw-bold mb-4">Edit Book</h2>
+
+                {% set b_id = book.book_id if book.book_id is defined else book.id %}
+
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label">Book ID</label>
+                        <input type="number" class="form-control" value="{{ b_id }}" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Book Title</label>
+                        <input type="text" name="title" class="form-control" value="{{ book.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Author</label>
+                        <select name="author_id" class="form-select" required>
+                            {% for author in authors %}
+                                {% set a_id = author.author_id if author.author_id is defined else author.id %}
+                                <option value="{{ a_id }}" {% if book.author_id == a_id %}selected{% endif %}>
+                                    {{ author.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Price</label>
+                        <input type="number" step="0.01" name="price" class="form-control" value="{{ book.price }}">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Book Cover Image</label>
+                        {% if book.image %}
+                            <div class="mb-2">
+                                <img src="{{ url_for('static', filename='uploads/' + book.image) }}" width="45" height="60" style="object-fit: cover;">
+                            </div>
+                        {% endif %}
+                        <input type="file" name="image" class="form-control">
+                    </div>
+                    <button type="submit" class="btn btn-accent px-4">Update Book</button>
+                    <a href="{{ url_for('library') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const htmlElement = document.documentElement;
+        const toggleButton = document.getElementById('darkModeToggle');
+        function applyTheme(theme) {
+            htmlElement.setAttribute('data-bs-theme', theme);
+            localStorage.setItem('theme', theme);
+            if (toggleButton) {
+                toggleButton.textContent = theme === 'dark' ? 'Light Mode' : 'Dark Mode';
+            }
+        }
+        function toggleDarkMode() {
+            const current = htmlElement.getAttribute('data-bs-theme') || localStorage.getItem('theme') || 'light';
+            applyTheme(current === 'light' ? 'dark' : 'light');
+        }
+        applyTheme(localStorage.getItem('theme') || 'light');
+    </script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+SELECT fname, lname, salary
+FROM EMPLOYEE
+WHERE salary > (SELECT AVG(salary) FROM EMPLOYEE);
+
+SELECT fname, lname, salary
+FROM EMPLOYEE
+WHERE salary = (SELECT MAX(salary) FROM EMPLOYEE);
+
+SELECT fname, lname
+FROM EMPLOYEE e
+WHERE EXISTS (
+    SELECT 1 FROM WORKS_ON w WHERE w.essn = e.ssn
+);
+
+SELECT fname, lname
+FROM EMPLOYEE e
+WHERE NOT EXISTS (
+    SELECT 1 FROM WORKS_ON w WHERE w.essn = e.ssn
+);
+
+SELECT fname, lname
+FROM EMPLOYEE e
+WHERE EXISTS (
+    SELECT 1 FROM DEPENDENT d WHERE d.essn = e.ssn
+);
+
+SELECT fname, lname
+FROM EMPLOYEE e
+WHERE NOT EXISTS (
+    SELECT 1 FROM DEPENDENT d WHERE d.essn = e.ssn
+);
+
+SELECT fname, lname
+FROM EMPLOYEE e
+WHERE NOT EXISTS (
+    SELECT 1 FROM EMPLOYEE s WHERE s.super_ssn = e.ssn
+);
+
+SELECT Dnumber, Dname
+FROM DEPARTMENT d
+WHERE NOT EXISTS (
+    SELECT 1 FROM PROJECT p WHERE p.Dno = d.Dnumber
+);
+
+SELECT fname, lname, salary
+FROM EMPLOYEE
+WHERE salary > ALL (
+    SELECT salary FROM EMPLOYEE WHERE Dno = 4
+);
+
+SELECT fname, lname, salary
+FROM EMPLOYEE
+WHERE salary > ANY (
+    SELECT salary FROM EMPLOYEE WHERE Dno = 4
+);
+
+SELECT fname, lname, salary
+FROM EMPLOYEE
+WHERE salary > (
+    SELECT MAX(salary) FROM EMPLOYEE WHERE Dno = 4
+);
+
+SELECT e.fname, e.lname, e.salary, e.Dno
+FROM EMPLOYEE e
+WHERE e.salary > (
+    SELECT AVG(x.salary)
+    FROM EMPLOYEE x
+    WHERE x.Dno = e.Dno
+);
+
+SELECT e.fname, e.lname, e.salary,
+       (SELECT AVG(x.salary) FROM EMPLOYEE x WHERE x.Dno = e.Dno) AS dept_avg_salary
+FROM EMPLOYEE e;
+
+SELECT MAX(dept_avg) AS highest_dept_avg_salary
+FROM (
+    SELECT Dno, AVG(salary) AS dept_avg
+    FROM EMPLOYEE
+    GROUP BY Dno
+) AS dept_averages;
+
+SELECT Dno, AVG(salary) AS dept_avg
+FROM EMPLOYEE
+GROUP BY Dno
+HAVING AVG(salary) > (SELECT AVG(salary) FROM EMPLOYEE);
+
+SELECT e.fname, e.lname
+FROM EMPLOYEE e
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM PROJECT p
+    WHERE p.Dno = 1
+      AND NOT EXISTS (
+          SELECT 1
+          FROM WORKS_ON w
+          WHERE w.essn = e.ssn
+            AND w.Pno = p.Pnumber
+      )
+);
+
+SELECT lname AS name FROM EMPLOYEE
+UNION
+SELECT dependent_name AS name FROM DEPENDENT;
+
+SELECT lname AS name FROM EMPLOYEE
+UNION ALL
+SELECT dependent_name AS name FROM DEPENDENT;
+
+SELECT lname AS name, 'Employee' AS person_type FROM EMPLOYEE
+UNION ALL
+SELECT dependent_name AS name, 'Dependent' AS person_type FROM DEPENDENT;
+
+SELECT DISTINCT Dno FROM EMPLOYEE WHERE Dno IS NOT NULL
+INTERSECT
+SELECT DISTINCT Dno FROM PROJECT WHERE Dno IS NOT NULL;
+
+SELECT DISTINCT Dno FROM EMPLOYEE WHERE Dno IS NOT NULL
+EXCEPT
+SELECT DISTINCT Dno FROM PROJECT WHERE Dno IS NOT NULL;
+
+SELECT DISTINCT e.Dno
+FROM EMPLOYEE e
+WHERE e.Dno IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM PROJECT p WHERE p.Dno = e.Dno
+  );
+
+SELECT fname, lname, salary,
+       CASE
+           WHEN salary < 3000 THEN 'Low'
+           WHEN salary BETWEEN 3000 AND 6000 THEN 'Medium'
+           ELSE 'High'
+       END AS salary_level
+FROM EMPLOYEE;
+
+SELECT
+    CASE
+        WHEN salary < 3000 THEN 'Low'
+        WHEN salary BETWEEN 3000 AND 6000 THEN 'Medium'
+        ELSE 'High'
+    END AS salary_level,
+    COUNT(*) AS employee_count
+FROM EMPLOYEE
+GROUP BY salary_level;
+
+CREATE OR REPLACE VIEW dept_summary AS
+SELECT d.Dname AS department_name,
+       COUNT(e.ssn) AS employee_count,
+       COALESCE(SUM(e.salary), 0) AS total_salary
+FROM DEPARTMENT d
+LEFT JOIN EMPLOYEE e ON d.Dnumber = e.Dno
+GROUP BY d.Dnumber, d.Dname;
+
+SELECT * FROM dept_summary;
+
+SELECT *
+FROM dept_summary
+WHERE employee_count > 1;
+
+UPDATE EMPLOYEE
+SET salary = salary + 1000
+WHERE ssn = '222334455';
+
+SELECT * FROM dept_summary;
+
+DROP VIEW IF EXISTS dept_summary;
+
+SELECT p.Pname AS project_name,
+       d.Dname AS department_name,
+       COUNT(w.essn) AS employee_count,
+       COALESCE(SUM(w.hours), 0) AS total_hours
+FROM PROJECT p
+JOIN DEPARTMENT d ON p.Dno = d.Dnumber
+LEFT JOIN WORKS_ON w ON p.Pnumber = w.Pno
+GROUP BY p.Pnumber, p.Pname, d.Dname
+ORDER BY total_hours DESC;
